@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const CodingApp());
+
+class CodingApp extends StatelessWidget {
+  const CodingApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: "Programming Tutorials",
+      home: TutorialPage(),
+    );
+  }
+}
+
+// Tutorial model
+class Tutorial {
+  final String title;
+  final String language;
+  final int id;
+
+  Tutorial({required this.title, required this.language, required this.id});
+}
+
+// Sample list of tutorials
+final List<Tutorial> tutorials = [
+  Tutorial(title: "Intro to Dart", language: "Dart", id: 101),
+  Tutorial(title: "Variables in Dart", language: "Dart", id: 102),
+  Tutorial(title: "Loops in Dart", language: "Dart", id: 103),
+  Tutorial(title: "Intro to Python", language: "Python", id: 201),
+  Tutorial(title: "Functions in Python", language: "Python", id: 202),
+  Tutorial(title: "Intro to C", language: "C", id: 301),
+  Tutorial(title: "Pointers in C", language: "C", id: 302),
+];
+
+class TutorialPage extends StatelessWidget {
+  const TutorialPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Programming Tutorials"),
+        backgroundColor: Colors.indigo,
+      ),
+      body: ListView.builder(
+        itemCount: tutorials.length,
+        itemBuilder: (context, index) {
+          final tutorial = tutorials[index];
+          return Column(
+            children: [
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Colors.indigo.shade100,
+                  child: Text(
+                    tutorial.language[0],
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                title: Text(
+                  tutorial.title,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text("ID: ${tutorial.id}"),
+                trailing: Text(
+                  tutorial.language,
+                  style: const TextStyle(color: Colors.grey),
+                ),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text("Selected: ${tutorial.title}"),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+                onLongPress: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text("Tutorial Selected"),
+                      content: Text("You tapped on: ${tutorial.title}"),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text("OK"),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const Divider(),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const EMICalculator()),
+          );
+        },
+        label: const Text('EMI Calculator'),
+        icon: const Icon(Icons.calculate),
+        backgroundColor: Colors.indigo,
+      ),
+    );
+  }
+}
+
+/// --------------------------
+/// EMI Calculator (Stateful)
+/// --------------------------
+class EMICalculator extends StatefulWidget {
+  const EMICalculator({super.key});
+
+  @override
+  State<EMICalculator> createState() => _EMICalculatorState();
+}
+
+class _EMICalculatorState extends State<EMICalculator> {
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _loanController = TextEditingController();
+  final TextEditingController _annualRateController = TextEditingController();
+  final TextEditingController _tenureController = TextEditingController();
+
+  double? _emi;
+  double? _totalInterest;
+
+  @override
+  void dispose() {
+    _loanController.dispose();
+    _annualRateController.dispose();
+    _tenureController.dispose();
+    super.dispose();
+  }
+
+  void _calculateEMI() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final double principal = double.parse(_loanController.text.trim());
+    final double annualRate = double.parse(_annualRateController.text.trim());
+    final int months = int.parse(_tenureController.text.trim());
+
+    final double r = annualRate / 12.0 / 100.0;
+
+    double emi;
+    if (r == 0) {
+      emi = principal / months;
+    } else {
+      final double powFactor = (1 + r).pow(months);
+      emi = principal * r * powFactor / (powFactor - 1);
+    }
+
+    final double totalPayment = emi * months;
+    final double totalInterest = totalPayment - principal;
+
+    setState(() {
+      _emi = emi;
+      _totalInterest = totalInterest;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("EMI Calculator"),
+        backgroundColor: Colors.indigo,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              // Loan Amount
+              TextFormField(
+                controller: _loanController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Loan Amount (P)',
+                  hintText: 'Enter loan amount (e.g., 500000)',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Loan amount is required';
+                  }
+                  final v = double.tryParse(value.trim());
+                  if (v == null || v <= 0) {
+                    return 'Enter a valid positive number';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+
+              // Annual Interest Rate %
+              TextFormField(
+                controller: _annualRateController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Annual Interest Rate (%)',
+                  hintText: 'Enter annual rate (e.g., 7.5)',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Interest rate is required';
+                  }
+                  final v = double.tryParse(value.trim());
+                  if (v == null || v < 0) {
+                    return 'Enter a valid non-negative number';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+
+              // Tenure in months
+              TextFormField(
+                controller: _tenureController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Loan Tenure (months)',
+                  hintText: 'Enter tenure in months (e.g., 60)',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Loan tenure is required';
+                  }
+                  final v = int.tryParse(value.trim());
+                  if (v == null || v <= 0) {
+                    return 'Enter a valid positive integer';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 18),
+
+              // ✅ Calculate Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _calculateEMI,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.indigo,
+                    foregroundColor: Colors.white, // ✅ white text
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: const Text(
+                    'Calculate EMI',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              if (_emi != null && _totalInterest != null)
+                Card(
+                  elevation: 3,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Loan Amount: ${_loanController.text.trim()}',
+                            style: const TextStyle(fontSize: 16)),
+                        const SizedBox(height: 8),
+                        Text('EMI (monthly): ${_emi!.toStringAsFixed(2)}',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Text('Total Interest: ${_totalInterest!.toStringAsFixed(2)}',
+                            style: const TextStyle(fontSize: 16)),
+                        const SizedBox(height: 8),
+                        Text('Total Payment: ${( _emi! * int.parse(_tenureController.text.trim())).toStringAsFixed(2)}',
+                            style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Helper extension for pow
+extension DoublePow on double {
+  double pow(int exponent) {
+    double res = 1.0;
+    for (int i = 0; i < exponent; i++) {
+      res *= this;
+    }
+    return res;
+  }
+}
